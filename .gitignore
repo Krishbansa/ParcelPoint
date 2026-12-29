@@ -11,3 +11,35 @@ crash.log
 *.pem
 *.key
 evidence/*.log
+# Terraform local files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+!*.tfvars.example
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Python
+__pycache__/
+*.pyc
+
+# Node.js
+node_modules/
+
+# Temporary files
+*.log
+*.tmp
+
+# Editor
+.vscode/
+.idea/
