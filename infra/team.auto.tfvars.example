@@ -1,0 +1,21 @@
+resource_group_name = "RG-Birlasoft30"
+
+location = "centralindia"
+
+subscription_id = "44d80e79-9051-4a78-b819-ed7e1db15997"
+
+tenant_id = "09af093f-06a6-4805-be6d-453be6a1a85e"
+
+vm_size = "Standard_B2ls_v2"
+
+admin_username = "azureuser"
+
+team = "Team30"
+
+environment = "training"
+
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILWOZUlguXOJdDibp4mkDV1vFcbnChg0aPC/DOs3snsD parcelpoint-team30"
+
+ssh_allowed_cidr = "103.178.166.94/32"
+
+vm_identity_id = "/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourcegroups/RG-Birlasoft30/providers/Microsoft.ManagedIdentity/userAssignedIdentities/parcelpoint-vm-identity-team30"
