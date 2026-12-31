@@ -42,4 +42,11 @@ node_modules/
 
 # Editor
 .vscode/
-.idea/
+.idea/.terraform/
+*.tfstate*
+tfplan
+*.tfplan
+*.tfvars
+!*.tfvars.example
+*.pem
+out/

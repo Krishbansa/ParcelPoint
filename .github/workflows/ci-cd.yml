@@ -1,0 +1,161 @@
+name: ci-cd
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Retained release to redeploy"
+        required: true
+      sha256:
+        description: "Its SHA-256"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: "true"
+  ARM_USE_AZUREAD: "true"
+  STORAGE_ACCOUNT: ${{ vars.ARTIFACT_STORAGE_ACCOUNT }}
+  ARTIFACT_CONTAINER: ${{ vars.ARTIFACT_CONTAINER }}
+  VM_IDENTITY_ID: ${{ vars.VM_IDENTITY_ID }}
+  RG: ${{ vars.RESOURCE_GROUP }}
+  TF_VAR_subscription_id: ${{ vars.TFV_SUBSCRIPTION_ID }}
+  TF_VAR_tenant_id: ${{ vars.TFV_TENANT_ID }}
+  TF_VAR_resource_group_name: ${{ vars.TFV_RESOURCE_GROUP_NAME }}
+  TF_VAR_location: ${{ vars.TFV_LOCATION }}
+  TF_VAR_vm_size: ${{ vars.TFV_VM_SIZE }}
+  TF_VAR_admin_username: ${{ vars.TFV_ADMIN_USERNAME }}
+  TF_VAR_team: ${{ vars.TFV_TEAM }}
+  TF_VAR_environment: ${{ vars.TFV_ENVIRONMENT }}
+  TF_VAR_ssh_public_key: ${{ vars.TFV_SSH_PUBLIC_KEY }}
+  TF_VAR_ssh_allowed_cidr: ${{ vars.TFV_SSH_ALLOWED_CIDR }}
+  TF_VAR_vm_identity_id: ${{ vars.TFV_VM_IDENTITY_ID }}
+
+jobs:
+  validate:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      - run: |
+          python3 scripts/check_site.py
+          for f in site/*.js; do node --check "$f"; done
+          node --test tests/*.test.js
+          for f in scripts/*.sh; do bash -n "$f"; done
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "${{ vars.TF_VERSION }}"
+
+      - run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+        working-directory: infra
+
+  package:
+    needs: validate
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.p.outputs.release }}
+      sha: ${{ steps.p.outputs.sha }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - id: p
+        run: python3 scripts/package.py
+
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: parcelpoint
+          path: out/
+          retention-days: 30
+
+  deploy:
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: "parcelpoint-${{ vars.TEAM }}"
+      cancel-in-progress: false
+    env:
+      REL: ${{ needs.package.outputs.release }}
+      SHA: ${{ needs.package.outputs.sha }}
+      VM_NAME: "vm-parcelpoint-team30"
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          name: parcelpoint
+          path: out
+
+      - run: echo "$SHA  parcelpoint.zip" | sha256sum -c -
+        working-directory: out
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.ARM_CLIENT_ID }}
+          tenant-id: ${{ vars.ARM_TENANT_ID }}
+          subscription-id: ${{ vars.ARM_SUBSCRIPTION_ID }}
+
+      # Terraform is skipped because all 7 resources are already provisioned
+      # and parcelpoint-vm-identity-team30 is scoped for Storage + VM deploy only.
+      - name: Upload release
+        run: |
+          for f in parcelpoint.zip parcelpoint.zip.sha256; do
+            n="releases/$REL/$f"
+            a=(--auth-mode login --account-name "$STORAGE_ACCOUNT" -c "$ARTIFACT_CONTAINER" -n "$n")
+            [ "$(az storage blob exists "${a[@]}" --query exists -o tsv)" = true ] ||
+              az storage blob upload "${a[@]}" -f "out/$f" --overwrite false -o none
+          done
+
+      - name: Deploy and smoke test
+        run: |
+          bash scripts/run-on-vm.sh "$REL" "$SHA"
+          { echo "Release $REL"; echo "SHA-256 $SHA"; cat smoke.txt; } >>"$GITHUB_STEP_SUMMARY"
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: "parcelpoint-${{ vars.TEAM }}"
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        with:
+          client-id: ${{ vars.ARM_CLIENT_ID }}
+          tenant-id: ${{ vars.ARM_TENANT_ID }}
+          subscription-id: ${{ vars.ARM_SUBSCRIPTION_ID }}
+
+      - name: Redeploy retained artifact
+        env:
+          REL: ${{ inputs.release }}
+          SHA: ${{ inputs.sha256 }}
+        run: |
+          [[ $REL =~ ^[A-Za-z0-9.-]+$ && $SHA =~ ^[a-f0-9]{64}$ ]]
+          VM_NAME="vm-parcelpoint-team30" bash scripts/run-on-vm.sh "$REL" "$SHA"
+          cat smoke.txt >>"$GITHUB_STEP_SUMMARY"

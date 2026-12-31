@@ -1,0 +1,9 @@
+groups:
+  - name: parcelpoint
+    rules:
+      - alert: TargetDown
+        expr: probe_success == 0 or up == 0
+        for: 1m
+      - alert: ScrapeDataMissing
+        expr: absent(probe_success{job="blackbox"}) or absent(up{job="node"})
+        for: 1m

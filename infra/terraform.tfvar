@@ -6,5 +6,6 @@ admin_username      = "azureuser"
 team        = "Team38"
 environment = "training"
  
-ssh_public_key   = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIEA3jNGP4cpw7/S8RGrxHAHOuRCnUKSwZXYbBxT7f5c parcelpoint-team38"
+
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILWOZUlguXOJdDibp4mkDV1vFcbnChg0aPC/DOs3snsD parcelpoint-team30"
 ssh_allowed_cidr = "103.178.166.73/32"

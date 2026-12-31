@@ -1,0 +1,14 @@
+Acquiring state lock. This may take a few moments...
+azurerm_virtual_network.parcelpoint_vnet: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/virtualNetworks/vnet-parcelpoint-team30]
+azurerm_public_ip.parcelpoint_public_ip: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/publicIPAddresses/pip-parcelpoint-team30]
+azurerm_network_security_group.parcelpoint_nsg: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/networkSecurityGroups/nsg-parcelpoint-team30]
+azurerm_subnet.parcelpoint_subnet: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/virtualNetworks/vnet-parcelpoint-team30/subnets/subnet-parcelpoint-team30]
+azurerm_network_interface.parcelpoint_nic: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/networkInterfaces/nic-parcelpoint-team30]
+azurerm_network_interface_security_group_association.parcelpoint_nsg_association: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/networkInterfaces/nic-parcelpoint-team30|/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Network/networkSecurityGroups/nsg-parcelpoint-team30]
+azurerm_linux_virtual_machine.parcelpoint_vm: Refreshing state... [id=/subscriptions/44d80e79-9051-4a78-b819-ed7e1db15997/resourceGroups/RG-Birlasoft30/providers/Microsoft.Compute/virtualMachines/vm-parcelpoint-team30]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Releasing state lock. This may take a few moments...

@@ -26,6 +26,7 @@ variable "vm_size" {
 variable "admin_username" {
   description = "Linux VM administrator username"
   type        = string
+  default     = "azureuser"
 }
 
 variable "ssh_public_key" {
